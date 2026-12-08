@@ -1757,6 +1757,35 @@ function kelimeyeGenislet(aralik) {
   return aralik;
 }
 
+/**
+ * Imlecin bulundugu kelimeyi secer (aralik cok kisa suruklemede cokuyor).
+ *
+ * Kisa bir surukleme tek glifin icinde kalabiliyor: baslangic ve bitis ayni
+ * karaktere dustugu icin Range "collapsed" oluyor ve hicbir sey secilmiyordu
+ * — kart eski secimi gostermeye devam ediyor ya da kapaniyordu. Kullanici
+ * kelimenin uzerinde suruklediginde kelime secilmeli.
+ */
+function kelimeAraligi(node, offset) {
+  if (!node || node.nodeType !== Node.TEXT_NODE) return null;
+  const t = node.textContent || "";
+  if (!t) return null;
+  const i = Math.max(0, Math.min(offset, t.length));
+  const oncekiVar = i > 0 && KELIME_KARAKTERI.test(t[i - 1]);
+  const sonrakiVar = i < t.length && KELIME_KARAKTERI.test(t[i]);
+  if (!oncekiVar && !sonrakiVar) return null;
+
+  let bas = i;
+  let son = i;
+  while (bas > 0 && KELIME_KARAKTERI.test(t[bas - 1])) bas -= 1;
+  while (son < t.length && KELIME_KARAKTERI.test(t[son])) son += 1;
+  if (son <= bas) return null;
+
+  const aralik = document.createRange();
+  aralik.setStart(node, bas);
+  aralik.setEnd(node, son);
+  return aralik;
+}
+
 /** Iki imlec noktasindan belge sirasina gore bir Range kurar. */
 function ceviriAraligi(a, b) {
   const bas = domCaret(a.x, a.y);
@@ -1781,7 +1810,11 @@ function ceviriAraligi(a, b) {
   } catch {
     return null;
   }
-  return geri.collapsed ? null : kelimeyeGenislet(geri);
+  if (!geri.collapsed) return kelimeyeGenislet(geri);
+
+  // Iki nokta da ayni karaktere dustu (tek glifin icinde kalan kisa
+  // surukleme): imlecin altindaki kelimeyi sec.
+  return kelimeAraligi(bas.node, bas.offset);
 }
 
 /** Araligin bir kutu icinde kalan metni (kismi kesisenler dahil). */

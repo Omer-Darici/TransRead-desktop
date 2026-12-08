@@ -296,6 +296,35 @@ export function orderLines(lines) {
   return out;
 }
 
+/* Satir sonunda bolunmus kelime: "Restora-" + "tion".
+ *
+ * Iki yana yasli metinlerde kelime satir sonunda tire ile bolunur. Satirlar
+ * kosulsuz boslukla birlestirilince "Restora- tion" cikiyordu: ceviri de
+ * arama da bozuluyordu.
+ *
+ * Tire her zaman yutulmaz: bilesik kelimeler de satir sonuna denk gelir
+ * ("state-of-the-" + "art"). Son kelimenin ICINDE tire varsa bu bir
+ * bilesiktir, tire korunur; yoksa tire bir bolunme isaretidir ve yutulur. */
+const SON_KELIME = /([\p{L}\-\u2010]*\p{L})[\-\u2010]$/u;
+const IC_TIRE = /[\-\u2010]/;
+const HARF_BASI = /^\p{L}/u;
+/* Yumusak tire (U+00AD) gorunmez bir bolunme isaretidir: metinde isi yok. */
+const YUMUSAK_TIRE = /\u00AD/g;
+
+/** Iki satiri birlestirir; satir sonundaki tire varsa kelimeyi tamamlar. */
+export function joinLines(left, right) {
+  if (!left) return right || "";
+  if (!right) return left;
+
+  const son = left.match(SON_KELIME);
+  if (son && HARF_BASI.test(right)) {
+    // Bilesik kelime ("state-of-the-" + "art"): tire zaten kelimenin parcasi.
+    if (IC_TIRE.test(son[1])) return `${left}${right}`;
+    return `${left.slice(0, -1)}${right}`;
+  }
+  return `${left} ${right}`;
+}
+
 /** Satirlari paragraf bloklarina birlestirir (masaustu ile ayni esikler). */
 export function mergeLines(lines, maxChars = MAX_BLOCK_CHARS) {
   if (!Array.isArray(lines) || lines.length === 0) return [];
@@ -323,7 +352,7 @@ export function mergeLines(lines, maxChars = MAX_BLOCK_CHARS) {
       last.y0 = Math.min(last.y0, current.y0);
       last.x1 = Math.max(last.x1, current.x1);
       last.y1 = Math.max(last.y1, current.y1);
-      last.text = `${last.text} ${current.text}`;
+      last.text = joinLines(last.text, current.text);
       last.fontSize = Math.max(last.fontSize, current.fontSize);
       last.lines.push(current);
       continue;
@@ -333,7 +362,10 @@ export function mergeLines(lines, maxChars = MAX_BLOCK_CHARS) {
   }
 
   return merged
-    .map((block) => ({ ...block, text: block.text.replace(/\s+/g, " ").trim() }))
+    .map((block) => ({
+      ...block,
+      text: block.text.replace(YUMUSAK_TIRE, "").replace(/\s+/g, " ").trim(),
+    }))
     .filter((block) => block.text
       && block.x1 - block.x0 >= MIN_BLOCK_WIDTH
       && block.y1 - block.y0 >= MIN_BLOCK_HEIGHT);
