@@ -1811,10 +1811,19 @@ function ceviriSecimi(pageEl, aralik, blocks) {
 
   const parcalar = [];
   const orijinaller = [];
+  let tam = true;
+
   for (const el of pageEl.querySelectorAll(".tb")) {
     const metin = kutuParcasi(aralik, el);
     if (!metin) continue;
     parcalar.push(metin);
+
+    // Secim kutunun TAMAMINI mi kapliyor? Kaplamiyorsa orijinal metnin
+    // hangi kelimelerine denk geldigi bilinemez: bir kelime secildiginde
+    // butun cumleyi gostermek yanilticiydi.
+    const kutuMetni = (el.textContent || "").replace(/\s+/g, " ").trim();
+    if (metin.replace(/\s+/g, " ").trim() !== kutuMetni) tam = false;
+
     const index = Number(el.dataset.index);
     const blok = blocks[index];
     if (blok && blok.text) orijinaller.push(blok.text);
@@ -1836,7 +1845,11 @@ function ceviriSecimi(pageEl, aralik, blocks) {
 
   return {
     text: parcalar.join(" "),
-    orig: orijinaller.join(" "),
+    // `tam` ise orijinal metin dogrudan bloktan alinir (birebir).
+    orig: tam ? orijinaller.join(" ") : "",
+    tam,
+    // Parca secimde geri ceviri basarisiz olursa gosterilecek yedek.
+    tamMetin: orijinaller.join(" "),
     segments: segmentler,
     // Bu segmentler ekran (CSS px) koordinatinda; tuval yolu sayfa
     // koordinatinda calisiyor. Karistirmamak icin isaretlenir.
@@ -1958,6 +1971,59 @@ function secimKartiKapat() {
   secim.controller = null;
   secim.blockIndex = -1;
   secim.text = "";
+}
+
+/**
+ * Secilen ceviri parcasinin kaynak dildeki karsiligini getirir.
+ *
+ * Ceviri BLOK bazinda yapiliyor; Turkce bir kelimenin Ingilizce karsiligi
+ * blok metninde ayni sirada degil (kelime sirasi degisir, ekler tasinir).
+ * Bu yuzden parca secildiginde blok cumlesi degil, secilen parcanin kendisi
+ * geri cevrilir: kartta tek kelime secildiyse tek kelimenin karsiligi
+ * gorunur, butun cumle degil.
+ *
+ * Kaynak dil "auto" ise hedef Ingilizce kabul edilir: uygulamanin ana
+ * kullanim yonu Ingilizce -> hedef dil.
+ */
+async function secimTersCevir(text, yedek = "") {
+  const hedef = $("selCardDst");
+  const dil = settings.sourceLang && settings.sourceLang !== "auto"
+    ? settings.sourceLang
+    : "en";
+
+  hedef.dataset.state = "pending";
+  hedef.textContent = "Çevriliyor…";
+
+  secim.controller?.abort();
+  const controller = new AbortController();
+  secim.controller = controller;
+
+  try {
+    const { texts, failed } = await translateTexts([text], {
+      provider: settings.provider,
+      source: settings.targetLang,
+      target: dil,
+      endpoint: settings.endpoint,
+      apiKey: settings.apiKey,
+      cache,
+      signal: controller.signal,
+    });
+    if (controller.signal.aborted) return;
+    const sonuc = texts[0];
+    delete hedef.dataset.state;
+    if (sonuc && !failed.has(0)) {
+      hedef.textContent = sonuc;
+      $("blockTrans").textContent = sonuc;
+    } else {
+      hedef.textContent = yedek || "—";
+      $("blockTrans").textContent = yedek || "—";
+    }
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    delete hedef.dataset.state;
+    hedef.textContent = yedek || "—";
+    $("blockTrans").textContent = yedek || "—";
+  }
 }
 
 async function secimCevir(text) {
@@ -2085,14 +2151,20 @@ async function secimBitir(clientX, clientY) {
     if (!Number.isFinite(secim.blockIndex)) secim.blockIndex = -1;
 
     const kelime = ceviri.text.split(/\s+/).filter(Boolean).length;
+    const kaynakDil = settings.sourceLang && settings.sourceLang !== "auto"
+      ? settings.sourceLang
+      : "en";
     $("selCardTitle").textContent = `${kelime} kelime`;
     $("selCardSrc").textContent = ceviri.text;
     $("selCardSrc").dir = isRtl(settings.targetLang) ? "rtl" : "auto";
-    // Ikincil satir orijinal metindir; cevirmeye gerek yok.
-    $("selCardDst").textContent = ceviri.orig || "—";
-    $("selCardDst").dir = isRtl(settings.sourceLang) ? "rtl" : "auto";
+    // Butun blok secildiyse orijinal metin birebir yazilir. Parca secimde
+    // blok cumlesi yaniltici olur: parcanin karsiligi geri cevrilir.
+    $("selCardDst").textContent = ceviri.tam ? (ceviri.orig || "—") : "Çevriliyor…";
+    $("selCardDst").dir = isRtl(kaynakDil) ? "rtl" : "auto";
     $("selCardSrcTag").textContent = settings.targetLang.toUpperCase();
-    $("selCardDstTag").textContent = settings.sourceLang === "auto" ? "AUTO" : settings.sourceLang.toUpperCase();
+    $("selCardDstTag").textContent = ceviri.tam && settings.sourceLang === "auto"
+      ? "AUTO"
+      : kaynakDil.toUpperCase();
     $("btnSelBlock").disabled = secim.blockIndex < 0;
 
     const ipucu = $("selCardHint");
@@ -2104,7 +2176,8 @@ async function secimBitir(clientX, clientY) {
     secim.tiklamayiYut = true;
     $("blockHint").textContent = `Seçim · ${kelime} kelime`;
     $("blockOrig").textContent = ceviri.text;
-    $("blockTrans").textContent = ceviri.orig || "—";
+    $("blockTrans").textContent = ceviri.tam ? (ceviri.orig || "—") : "Çevriliyor…";
+    if (!ceviri.tam) secimTersCevir(ceviri.text, ceviri.tamMetin);
     if (dokunmatikti) navigator.vibrate?.(12);
     return;
   }
