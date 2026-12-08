@@ -16,7 +16,10 @@ export const MIN_BLOCK_WIDTH = 4;
 export const MIN_BLOCK_HEIGHT = 3;
 export const MAX_BLOCK_CHARS = 1200;
 
-const CJK = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/;
+/* CJK yazida kelimeler boslukla ayrilmaz; satir sonu da bir kelime siniri
+ * degildir. Noktalama da bu kumeye dahil: "洪水。" ile baslayan satirda
+ * "。" U+3002'dir ve yalnizca ideograflari kapsayan bir sinif onu kacirir. */
+const CJK = /[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
 const SPACE_END = /\s$/;
 const SPACE_START = /^\s/;
 
@@ -322,6 +325,10 @@ export function joinLines(left, right) {
     if (IC_TIRE.test(son[1])) return `${left}${right}`;
     return `${left.slice(0, -1)}${right}`;
   }
+  /* CJK satir sonunda bosluk YOKTUR: satir sonu bir kelime siniri degil,
+   * yalnizca dizgi siniridir. Bosluk eklenince "洪水。 测量" gibi metin
+   * cikiyordu; ceviri ve arama da o boşluğu kelime siniri sayiyordu. */
+  if (CJK.test(left.slice(-1)) && CJK.test(right[0])) return `${left}${right}`;
   return `${left} ${right}`;
 }
 

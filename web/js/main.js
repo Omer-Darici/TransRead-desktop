@@ -10,9 +10,9 @@ import { LANGUAGES, langLabel, langName, isRtl } from "./lang.js";
 import { loadPdfFromArrayBuffer, isPdfFile, preloadEngine } from "./pdfdoc.js";
 import { Viewer } from "./viewer.js";
 import { renderOverlay, setSelectedBlock, renderHits, clearHits } from "./overlay.js";
-import { Searcher } from "./search.js";
+import { Searcher, foldKeepLength } from "./search.js";
 import { selectionFromRect, normalizeRect } from "./select.js";
-import { translateTexts } from "./translate.js";
+import { translateTexts, lookupDictionary } from "./translate.js";
 import { TranslationCache, RecentStore, PageMemory } from "./cache.js";
 import {
   THEMES, applyTheme, applyReducedMotion, toast, openModal, closeModal,
@@ -1050,6 +1050,43 @@ function setSearchCount(text, empty = false) {
   else el.removeAttribute("data-state");
 }
 
+/**
+ * Cevrilmis metin icinde arama.
+ *
+ * Ctrl+F once yalnizca PDF'in ozgun metninde ariyordu. Kullanici ekranda
+ * Turkce gordugu icin Turkce bir kelimeyi aradiginda "0/0" aliyor ve
+ * aramanin bozuk oldugunu saniyordu. Ceviri katmani blok bazinda
+ * tutuldugu icin eslesme BLOK kutusu olarak isaretlenir; kelime bazinda
+ * kutu icin her sayfayi cizmis olmak gerekirdi.
+ *
+ * @returns {Array<{page:number,x0:number,y0:number,x1:number,y1:number,ceviri:boolean}>}
+ */
+function ceviriEslesmeleri(query) {
+  const needle = foldKeepLength(query);
+  if (needle.length < MIN_QUERY) return [];
+
+  const out = [];
+  for (const [index, kayit] of state.translations) {
+    const bloklar = state.blocks.get(index) || [];
+    const texts = kayit?.texts || [];
+    for (let i = 0; i < texts.length; i += 1) {
+      const metin = texts[i];
+      const blok = bloklar[i];
+      if (!metin || !blok) continue;
+      if (!foldKeepLength(metin).includes(needle)) continue;
+      out.push({
+        page: index,
+        x0: blok.x0,
+        y0: blok.y0,
+        x1: blok.x1,
+        y1: blok.y1,
+        ceviri: true,
+      });
+    }
+  }
+  return out;
+}
+
 async function runSearch(query) {
   const value = String(query || "").trim();
   state.search.query = value;
@@ -1079,10 +1116,15 @@ async function runSearch(query) {
     });
     if (generation !== state.search.generation) return;
 
-    state.search.hits = hits;
-    state.search.index = hits.length ? 0 : -1;
+    // Ceviri katmanindaki eslesmeler de sonuca girer: kullanici ekranda
+    // gordugu metni arar, "0/0" cevabi aramayi bozuk gosteriyordu.
+    const hepsi = [...hits, ...ceviriEslesmeleri(value)]
+      .sort((a, b) => (a.page - b.page) || (a.y0 - b.y0));
 
-    if (hits.length === 0) {
+    state.search.hits = hepsi;
+    state.search.index = hepsi.length ? 0 : -1;
+
+    if (hepsi.length === 0) {
       setSearchCount("0/0", true);
       for (const entry of viewer.entries) clearHits(entry.el);
       return;
@@ -1660,6 +1702,9 @@ const secim = {
   blockIndex: -1,
   text: "",
   controller: null,
+  // Kart konumu: sozluk satiri eklenince kart buyur, yeniden yerlestirilir.
+  sonCerceve: null,
+  sonNokta: null,
 };
 
 function sayfaNoktasi(event, pageEl) {
@@ -1815,6 +1860,65 @@ function ceviriAraligi(a, b) {
   // Iki nokta da ayni karaktere dustu (tek glifin icinde kalan kisa
   // surukleme): imlecin altindaki kelimeyi sec.
   return kelimeAraligi(bas.node, bas.offset);
+}
+
+/**
+ * Imlecin bulundugu CUMLENIN araligi (uc tik).
+ *
+ * Cumle sonu: `.`, `!`, `?`, `…` ve ardindan gelen bosluk. Kisaltmalar
+ * ("Dr.", "e.g.") yanlis bolunebilir; kabul edilen odun, cumleyi fazladan
+ * bolmektense tam cumleyi secmek.
+ */
+function cumleAraligi(node, offset) {
+  if (!node || node.nodeType !== Node.TEXT_NODE) return null;
+  const t = node.textContent || "";
+  if (!t.trim()) return null;
+  const i = Math.max(0, Math.min(offset, t.length));
+  const SON = /[.!?…]/;
+
+  let bas = i;
+  while (bas > 0 && !SON.test(t[bas - 1])) bas -= 1;
+  let son = i;
+  while (son < t.length && !SON.test(t[son])) son += 1;
+  if (son < t.length) son += 1;
+
+  while (bas < son && /\s/.test(t[bas])) bas += 1;
+  while (son > bas && /\s/.test(t[son - 1])) son -= 1;
+  if (son <= bas) return null;
+
+  const aralik = document.createRange();
+  aralik.setStart(node, bas);
+  aralik.setEnd(node, son);
+  return aralik;
+}
+
+/**
+ * Tiklama ile secim: cift tik kelimeyi, uc tik cumleyi secer.
+ *
+ * Surukleme beklemeden secim yapmak icin `secim` durumu kullanilmaz; bloklar
+ * cozulur ve kart dogrudan doldurulur.
+ */
+async function tiklamaSecimi(pageEl, clientX, clientY, tiklama) {
+  const caret = domCaret(clientX, clientY);
+  if (!caret) return false;
+  const kutu = ceviriKutusu(caret.node);
+  if (!kutu) return false;
+
+  const aralik = tiklama >= 3
+    ? cumleAraligi(caret.node, caret.offset)
+    : kelimeAraligi(caret.node, caret.offset);
+  if (!aralik) return false;
+
+  const index = Number(pageEl.dataset.index);
+  const blocks = await ensureBlocks(index);
+  secim.bloklar = blocks;
+  secim.pageEl = pageEl;
+
+  const ceviri = ceviriSecimi(pageEl, aralik, blocks);
+  if (!ceviri?.text) return false;
+
+  kartDoldur(pageEl, ceviri, { x: clientX, y: clientY }, Number(kutu.dataset.index));
+  return true;
 }
 
 /** Araligin bir kutu icinde kalan metni (kismi kesisenler dahil). */
@@ -1999,11 +2103,16 @@ function kartYerlestir(cerceve, yedekNokta) {
 
 function secimKartiKapat() {
   $("selCard").hidden = true;
+  // Sozluk/baglam satirlari bir sonraki secime tasinmasin.
+  if ($("selCardAltRow")) $("selCardAltRow").hidden = true;
+  if ($("selCardCtxRow")) $("selCardCtxRow").hidden = true;
   secimVurgusuTemizle();
   secim.controller?.abort();
   secim.controller = null;
   secim.blockIndex = -1;
   secim.text = "";
+  secim.sonCerceve = null;
+  secim.sonNokta = null;
 }
 
 /**
@@ -2047,6 +2156,13 @@ async function secimTersCevir(text, yedek = "") {
     if (sonuc && !failed.has(0)) {
       hedef.textContent = sonuc;
       $("blockTrans").textContent = sonuc;
+      // Baglam satirinda karsiligi olan kelimeyi isaretle: "bu kelime
+      // burada ne demek" sorusunun cevabi.
+      const blok = secim.bloklar?.[secim.blockIndex];
+      if (blok?.text && $("selCardSrc").textContent.trim() === text) {
+        baglamYaz(blok.text, sonuc);
+        kartYenidenYerlestir();
+      }
     } else {
       hedef.textContent = yedek || "—";
       $("blockTrans").textContent = yedek || "—";
@@ -2156,6 +2272,159 @@ function secimVurgusuCanli() {
   return true;
 }
 
+/**
+ * Karti doldurur: secim metni, ceviri, sozluk ve baglam satirlari.
+ *
+ * Ayri bir islev cunku secim dort yoldan gelebiliyor: surukleme, cift tik
+ * (kelime), uc tik (cumle) ve dokunmatik. Hepsi ayni karti doldurmali.
+ *
+ * @param {Element} pageEl  secim yapilan sayfa
+ * @param {{text:string, orig:string, tam:boolean, tamMetin:string, segments:Array}} ceviri
+ * @param {{x:number, y:number}} nokta  kart yerlestirme capasi (ekran px)
+ * @param {number} index  blok indeksi (baglam satiri icin)
+ */
+function kartDoldur(pageEl, ceviri, nokta, index) {
+  secim.text = ceviri.text;
+  secim.blockIndex = Number.isFinite(index) ? index : -1;
+
+  const kelime = ceviri.text.split(/\s+/).filter(Boolean).length;
+  const kaynakDil = settings.sourceLang && settings.sourceLang !== "auto"
+    ? settings.sourceLang
+    : "en";
+  $("selCardTitle").textContent = `${kelime} kelime`;
+  $("selCardSrc").textContent = ceviri.text;
+  $("selCardSrc").dir = isRtl(settings.targetLang) ? "rtl" : "auto";
+  // Butun blok secildiyse orijinal metin birebir yazilir. Parca secimde
+  // blok cumlesi yaniltici olur: parcanin karsiligi geri cevrilir.
+  $("selCardDst").textContent = ceviri.tam ? (ceviri.orig || "—") : "Çevriliyor…";
+  $("selCardDst").dir = isRtl(kaynakDil) ? "rtl" : "auto";
+  $("selCardSrcTag").textContent = settings.targetLang.toUpperCase();
+  $("selCardDstTag").textContent = ceviri.tam && settings.sourceLang === "auto"
+    ? "AUTO"
+    : kaynakDil.toUpperCase();
+  $("btnSelBlock").disabled = secim.blockIndex < 0;
+
+  const ipucu = $("selCardHint");
+  if (ipucu) ipucu.textContent = kabaIsaret() ? "Kapatmak için dokun" : "Esc kapat · sürükleyerek yeni seçim";
+
+  aralikVurgusuCiz(pageEl, ceviri.segments);
+  // Cerceve saklanir: sozluk satiri eklenince kart buyuyor, konum yeniden
+  // hesaplanmali (yoksa kart sayfadan tasiyor).
+  const cerceve = secimCercevesiEkran(pageEl, ceviri.segments);
+  secim.sonCerceve = cerceve;
+  secim.sonNokta = nokta;
+  kartYerlestir(cerceve, nokta);
+
+  secim.tiklamayiYut = true;
+  $("blockHint").textContent = `Seçim · ${kelime} kelime`;
+  $("blockOrig").textContent = ceviri.text;
+  $("blockTrans").textContent = ceviri.tam ? (ceviri.orig || "—") : "Çevriliyor…";
+
+  // Sozluk ve baglam yalnizca PARCA secimde anlamli: butun paragraf
+  // secildiginde karsiligi zaten blok cevirisi veriyor.
+  kartSozluk(ceviri);
+  if (!ceviri.tam) secimTersCevir(ceviri.text, ceviri.tamMetin);
+}
+
+/** Karttaki sozluk ("diğer karşılıklar") satirini doldurur. */
+async function kartSozluk(ceviri) {
+  const altSatir = $("selCardAltRow");
+  const ctxSatir = $("selCardCtxRow");
+  if (altSatir) altSatir.hidden = true;
+  if (ctxSatir) ctxSatir.hidden = true;
+
+  const metin = String(ceviri.text || "").trim();
+  if (ceviri.tam || !metin) return;
+
+  // Baglam: kelimenin gectigi ozgun cumle (blok metni).
+  const blok = secim.bloklar?.[secim.blockIndex];
+  if (blok?.text && ctxSatir) {
+    ctxSatir.hidden = false;
+    baglamYaz(blok.text, "");
+  }
+
+  // Sozluk: yalnizca kisa secimlerde ve Google saglayicisinda.
+  if (metin.split(/\s+/).length > 3) return;
+  try {
+    const { terms } = await lookupDictionary(metin, {
+      provider: settings.provider,
+      source: settings.targetLang,
+      target: settings.sourceLang && settings.sourceLang !== "auto" ? settings.sourceLang : "en",
+      cache,
+      signal: secim.controller?.signal,
+      limit: 5,
+    });
+    if (!terms.length) return;
+    if ($("selCardSrc").textContent.trim() !== metin) return;  // secim degisti
+    $("selCardAlt").textContent = terms.join(" · ");
+    if (altSatir) altSatir.hidden = false;
+    kartYenidenYerlestir();
+  } catch { /* sozluk yoksa satir gizli kalir */ }
+}
+
+/**
+ * "Cümlede" satirini yazar; `vurgu` verilirse o kelime isaretlenir.
+ *
+ * Isaretleme, geri cevrilen Ingilizce kelimenin ozgun cumlede aranmasiyla
+ * yapilir. Bulunamazsa cumle vurgusuz gosterilir: yanlis kelimeyi
+ * isaretlemektense hic isaretlememek dogru.
+ */
+function baglamYaz(cumle, vurgu) {
+  const hedef = $("selCardCtx");
+  if (!hedef) return;
+  const metin = String(cumle || "").trim();
+  if (!metin) {
+    $("selCardCtxRow").hidden = true;
+    return;
+  }
+  $("selCardCtxRow").hidden = false;
+
+  const kelime = String(vurgu || "").trim().split(/\s+/)[0].replace(/[^\p{L}\p{N}-]/gu, "");
+  if (kelime.length >= 3) {
+    const kucuk = metin.toLocaleLowerCase("tr");
+    const aranan = kelime.toLocaleLowerCase("tr");
+    let yer = kucuk.indexOf(aranan);
+    // Tam kelime siniri tercih edilir ("art" -> "start" icinde eslesmesin).
+    while (yer >= 0) {
+      const once = yer === 0 ? " " : metin[yer - 1];
+      const sonra = yer + aranan.length >= metin.length ? " " : metin[yer + aranan.length];
+      if (!/[\p{L}\p{N}]/u.test(once) && !/[\p{L}\p{N}]/u.test(sonra)) break;
+      yer = kucuk.indexOf(aranan, yer + 1);
+    }
+    if (yer >= 0) {
+      // Blok bir paragraf olabilir: kart sisip sayfayi kapatmasin diye
+      // yalnizca eslesmenin bulundugu CUML.E gosterilir.
+      let bas = yer;
+      let son = yer + aranan.length;
+      while (bas > 0 && !/[.!?…]/.test(metin[bas - 1])) bas -= 1;
+      while (son < metin.length && !/[.!?…]/.test(metin[son])) son += 1;
+      if (son < metin.length) son += 1;
+      while (bas < son && /\s/.test(metin[bas])) bas += 1;
+      while (son > bas && /\s/.test(metin[son - 1])) son -= 1;
+
+      const oncesi = document.createTextNode(metin.slice(bas, yer));
+      const isaret = document.createElement("mark");
+      isaret.textContent = metin.slice(yer, yer + aranan.length);
+      const sonrasi = document.createTextNode(metin.slice(yer + aranan.length, son));
+      hedef.replaceChildren(oncesi, isaret, sonrasi);
+      return;
+    }
+  }
+  // Eslesme bulunamadi (sozluk karsiligi cumlede gecmiyor): blok metninin
+  // basi kisaca gosterilir. Paragrafin tamami karti sisirip sayfayi
+  // kapatmasin.
+  const kisa = metin.length > 160 ? `${metin.slice(0, 157).trimEnd()}…` : metin;
+  hedef.textContent = kisa;
+}
+
+/** Kart icerigi degisince konumu yeniden hesaplanir (satirlar eklenince). */
+function kartYenidenYerlestir() {
+  const kart = $("selCard");
+  if (!kart || kart.hidden) return;
+  const cerceve = secim.sonCerceve;
+  if (cerceve) kartYerlestir(cerceve, secim.sonNokta || { x: cerceve.left, y: cerceve.bottom });
+}
+
 /** Secimi bitirir: metni cikarir, karti ve paneli doldurur. */
 async function secimBitir(clientX, clientY) {
   if (!secim.aktif) return;
@@ -2178,39 +2447,9 @@ async function secimBitir(clientX, clientY) {
   const aralik = ceviriAraligi(secim.basClient, { x: clientX, y: clientY });
   const ceviri = aralik ? ceviriSecimi(secim.pageEl, aralik, blocks) : null;
   if (ceviri && ceviri.text) {
-    secim.text = ceviri.text;
     const ilkKutu = ceviriKutusu(aralik.startContainer);
-    secim.blockIndex = ilkKutu ? Number(ilkKutu.dataset.index) : -1;
-    if (!Number.isFinite(secim.blockIndex)) secim.blockIndex = -1;
-
-    const kelime = ceviri.text.split(/\s+/).filter(Boolean).length;
-    const kaynakDil = settings.sourceLang && settings.sourceLang !== "auto"
-      ? settings.sourceLang
-      : "en";
-    $("selCardTitle").textContent = `${kelime} kelime`;
-    $("selCardSrc").textContent = ceviri.text;
-    $("selCardSrc").dir = isRtl(settings.targetLang) ? "rtl" : "auto";
-    // Butun blok secildiyse orijinal metin birebir yazilir. Parca secimde
-    // blok cumlesi yaniltici olur: parcanin karsiligi geri cevrilir.
-    $("selCardDst").textContent = ceviri.tam ? (ceviri.orig || "—") : "Çevriliyor…";
-    $("selCardDst").dir = isRtl(kaynakDil) ? "rtl" : "auto";
-    $("selCardSrcTag").textContent = settings.targetLang.toUpperCase();
-    $("selCardDstTag").textContent = ceviri.tam && settings.sourceLang === "auto"
-      ? "AUTO"
-      : kaynakDil.toUpperCase();
-    $("btnSelBlock").disabled = secim.blockIndex < 0;
-
-    const ipucu = $("selCardHint");
-    if (ipucu) ipucu.textContent = kabaIsaret() ? "Kapatmak için dokun" : "Esc kapat · sürükleyerek yeni seçim";
-
-    aralikVurgusuCiz(secim.pageEl, ceviri.segments);
-    kartYerlestir(secimCercevesiEkran(secim.pageEl, ceviri.segments), { x: clientX, y: clientY });
-
-    secim.tiklamayiYut = true;
-    $("blockHint").textContent = `Seçim · ${kelime} kelime`;
-    $("blockOrig").textContent = ceviri.text;
-    $("blockTrans").textContent = ceviri.tam ? (ceviri.orig || "—") : "Çevriliyor…";
-    if (!ceviri.tam) secimTersCevir(ceviri.text, ceviri.tamMetin);
+    const index = ilkKutu ? Number(ilkKutu.dataset.index) : -1;
+    kartDoldur(secim.pageEl, ceviri, { x: clientX, y: clientY }, index);
     if (dokunmatikti) navigator.vibrate?.(12);
     return;
   }
@@ -2279,6 +2518,16 @@ function bindSelection() {
     const pageEl = sayfaBul(event.target);
     if (!pageEl) return;
     event.preventDefault();
+
+    // Cift tik kelimeyi, uc tik cumleyi secer: metin secmenin en bilinen
+    // yolu; surukleme gerektirmez.
+    if (event.detail >= 2) {
+      secim.aktif = false;
+      secim.surukledi = false;
+      tiklamaSecimi(pageEl, event.clientX, event.clientY, event.detail);
+      return;
+    }
+
     secimBasla(pageEl, event.clientX, event.clientY, false);
   });
 

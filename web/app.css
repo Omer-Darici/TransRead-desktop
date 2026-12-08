@@ -602,6 +602,17 @@ kbd {
   outline: 2px solid var(--accent);
 }
 
+/* Çeviri katmanındaki eşleşme: özgün metindekiyle karışmasın diye
+   kesikli çerçeve ve daha soluk dolgu. */
+.hit--tr {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.hit--tr.hit--active {
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+  outline: 2px solid var(--accent);
+}
+
 /* --- 9. Secim katmani -------------------------------------------------- */
 .dragrect {
   position: absolute; z-index: 25; pointer-events: none;
@@ -664,6 +675,26 @@ kbd {
 .selcard__text--dst { color: var(--accent-text); }
 .selcard__text[data-state="pending"] { color: var(--muted); font-style: italic; }
 .selcard__text[data-state="error"] { color: var(--err); }
+
+/* Sözlük satırı: kelimenin bağlamdan bağımsız diğer karşılıkları.
+   Ana çeviriden görsel olarak geri planda durur, okunur kalır. */
+.selcard__row--alt { padding-top: 0; border-top: 0 !important; }
+.selcard__tag--alt { background: transparent; color: var(--muted); }
+.selcard__text--alt { font-size: 11.5px; color: var(--muted); }
+
+/* Cümlede: kelimenin geçtiği özgün cümle; eşleşen kelime işaretli. */
+.selcard__row--ctx { padding-top: 0; border-top: 0 !important; }
+.selcard__tag--ctx {
+  background: transparent; color: var(--muted);
+  font-size: 9px; letter-spacing: .04em;
+}
+.selcard__text--ctx { font-size: 11.5px; color: var(--muted); }
+.selcard__text--ctx mark {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--text);
+  border-radius: 3px;
+  padding: 0 1px;
+}
 .selcard__foot {
   display: flex; align-items: center; gap: var(--space-2);
   margin-top: var(--space-1);

@@ -228,7 +228,8 @@ export function renderHits(pageEl, hits, activeIndex, scale) {
   const fragment = document.createDocumentFragment();
   hits.forEach((hit, index) => {
     const el = document.createElement("div");
-    el.className = index === activeIndex ? "hit hit--active" : "hit";
+    const tur = hit.ceviri ? " hit--tr" : "";
+    el.className = index === activeIndex ? `hit hit--active${tur}` : `hit${tur}`;
     el.style.left = `${hit.x0 * scale}px`;
     el.style.top = `${hit.y0 * scale}px`;
     el.style.width = `${Math.max(2, (hit.x1 - hit.x0) * scale)}px`;

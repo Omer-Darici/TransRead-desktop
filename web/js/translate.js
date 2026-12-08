@@ -106,6 +106,69 @@ export function parseGoogle(json) {
     .trim();
 }
 
+/**
+ * Google sozluk sorgusu (`dt=bd`).
+ *
+ * `dt=t` ceviriyi, `dt=bd` sozluk girdilerini ister. Sozluk, tek kelimenin
+ * BAGLAMDAN bagimsiz karsiliklarini verir: cumle icinde "resilience" olan
+ * bir kelime tek basina cevrilince "resistance" cikabiliyor; alternatifleri
+ * gostermek bu tutarsizligi kullaniciya acikliyor.
+ */
+export function buildGoogleDictUrl({ q, source = "auto", target = "tr" }) {
+  const params = new URLSearchParams({
+    client: "gtx",
+    sl: source || "auto",
+    tl: target || "tr",
+    q: String(q || ""),
+  });
+  params.append("dt", "t");
+  params.append("dt", "bd");
+  return `${GOOGLE_URL}?${params.toString()}`;
+}
+
+/**
+ * Sozluk yanitini sadelestirir.
+ *
+ * Google bicimi: `json[1] = [[pos, [terim...], [[terim, [geri ceviriler]], ...], kaynak, n], ...]`
+ * `json[1]` bir dizi degilse (tek kelime olmayan sorgularda) bos doner.
+ *
+ * @returns {Array<{pos: string, terms: string[]}>}
+ */
+export function parseGoogleDict(json) {
+  const gruplar = Array.isArray(json) ? json[1] : null;
+  if (!Array.isArray(gruplar)) return [];
+
+  const out = [];
+  for (const grup of gruplar) {
+    if (!Array.isArray(grup)) continue;
+    const pos = typeof grup[0] === "string" ? grup[0].trim() : "";
+    const terimler = Array.isArray(grup[1])
+      ? grup[1]
+        .filter((terim) => typeof terim === "string" && terim.trim())
+        .map((terim) => terim.trim())
+      : [];
+    if (terimler.length) out.push({ pos, terms: terimler });
+  }
+  return out;
+}
+
+/** Sozluk gruplarini tek satirlik alternatif listesine indirger. */
+export function dictionaryTerms(groups, { exclude = "", limit = 5 } = {}) {
+  const haric = String(exclude || "").trim().toLocaleLowerCase();
+  const gorulen = new Set();
+  const out = [];
+  for (const grup of Array.isArray(groups) ? groups : []) {
+    for (const terim of grup.terms || []) {
+      const anahtar = terim.toLocaleLowerCase();
+      if (!terim || anahtar === haric || gorulen.has(anahtar)) continue;
+      gorulen.add(anahtar);
+      out.push(terim);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
 export function buildMyMemoryUrl({ q, source, target }) {
   const pair = `${source || "en"}|${target || "tr"}`;
   const params = new URLSearchParams({ q: String(q || ""), langpair: pair });
@@ -323,4 +386,52 @@ export async function translateTexts(texts, options = {}) {
 
   await Promise.all(workers);
   return { texts: results, failed };
+}
+
+/**
+ * Tek kelime icin sozluk karsiliklari (yalnizca Google saglar).
+ *
+ * Sonuc `cache`e yazilir: ayni kelime ikinci kez secildiginde ag istegi
+ * gitmez. Diger saglayicilarda sozluk yok; bos doner ve arayuz satiri
+ * gostermez.
+ *
+ * @returns {Promise<{terms: string[], groups: Array}>}
+ */
+export async function lookupDictionary(text, options = {}) {
+  const {
+    provider = "google",
+    source = "auto",
+    target = "tr",
+    cache = null,
+    signal = null,
+    limit = 5,
+  } = options;
+
+  const kelime = String(text || "").trim();
+  if (!kelime || kelime.split(/\s+/).length > 3) return { terms: [], groups: [] };
+  if (provider !== "google" && provider !== "auto") return { terms: [], groups: [] };
+
+  const anahtar = `dict|${source}|${target}|${kelime.toLocaleLowerCase()}`;
+  if (cache) {
+    try {
+      const hit = await cache.get(anahtar);
+      if (hit) {
+        const veri = JSON.parse(hit);
+        return { terms: veri.terms || [], groups: veri.groups || [] };
+      }
+    } catch { /* onbellek bozuksa agdan alinir */ }
+  }
+
+  const url = buildGoogleDictUrl({ q: kelime, source, target });
+  const json = await fetchJson(url, { signal });
+  const groups = parseGoogleDict(json);
+  const birincil = parseGoogle(json);
+  const terms = dictionaryTerms(groups, { exclude: birincil, limit });
+
+  if (cache) {
+    try {
+      await cache.set(anahtar, JSON.stringify({ terms, groups }));
+    } catch { /* onbellek yazilamazsa akis durmasin */ }
+  }
+  return { terms, groups };
 }
