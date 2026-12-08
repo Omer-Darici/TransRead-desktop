@@ -35,12 +35,38 @@ export function mulTransform(m1, m2) {
   ];
 }
 
-/** Iki metin parcacigini, arada gerekiyorsa bosluk birakarak birlestirir. */
-export function joinText(left, right) {
+/* Bir kelimenin iki parcasi arasindaki en buyuk yatay bosluk (em cinsinden).
+ *
+ * Neden 0.08: PDF.js, aralik ~0.11em'i gectiginde metne SANAL bir bosluk
+ * parcacigi ekliyor (olculdu: 0.094em'de eklemiyor, 0.114em'de ekliyor;
+ * punto ile orantili). `fromPdfItems` yalnizca bosluk karakterinden olusan
+ * parcaciklari attigi icin o bilgi kayboluyor ve bosluk karari geometriye
+ * kaliyor. Esik PDF.js'in kendi esiginin ALTINDA olmali: ustunde olursa
+ * PDF.js'in "bosluk" dedigi bir aralik birlestirilir ve iki kelime
+ * birbirine yapisir ("Kıyısulak").
+ *
+ * Neden onemli: ayni kelimenin parcalari (kerning, farkli font, `Tj`/`TJ`
+ * bolunmesi) arasinda bosluk ya hic yoktur ya da ihmal edilecek kadar
+ * azdir. Geometri yok sayilinca "DİRENCİ" gibi tek kelime "DİRE NCİ"
+ * oluyor, ceviri de "DİRE" -> "direct" gibi anlamsiz sonuclar uretiyordu. */
+export const WORD_GAP_RATIO = 0.08;
+
+/**
+ * Iki metin parcacigini, arada gerekiyorsa bosluk birakarak birlestirir.
+ *
+ * `gap` = sagdaki parcacigin sol kenari - soldakinin sag kenari,
+ * `fontSize` = punto. Ikisi verilmezse eski davranis (her zaman bosluk)
+ * korunur; geometri bilen cagirilar `groupLines` icindedir.
+ */
+export function joinText(left, right, gap = Infinity, fontSize = 10) {
   if (!left) return right || "";
   if (!right) return left;
   if (SPACE_END.test(left) || SPACE_START.test(right)) return left + right;
   if (CJK.test(left.slice(-1)) || CJK.test(right[0])) return left + right;
+  // Ayni kelimenin devami: arada gercek bir bosluk yok.
+  if (Number.isFinite(gap) && gap <= Math.max(0.25, (fontSize || 10) * WORD_GAP_RATIO)) {
+    return left + right;
+  }
   return `${left} ${right}`;
 }
 
@@ -101,7 +127,12 @@ export function groupLines(items) {
    * `start` degeri, birlestirilmis metindeki gercek konumudur.
    */
   const parcacikEkle = (hedef, item) => {
-    const yeni = joinText(hedef.text, item.text);
+    // Bosluk karari geometriye bagli: onceki parcacigin sag kenari ile
+    // bunun sol kenari arasindaki bosluk punto cinsinden kucukse ayni
+    // kelimenin devamidir, araya bosluk KONMAZ.
+    const onceki = hedef.items[hedef.items.length - 1];
+    const gap = onceki ? item.x - onceki.x1 : Infinity;
+    const yeni = joinText(hedef.text, item.text, gap, item.fontSize || item.h || 10);
     const bas = yeni.length - item.text.length;
     hedef.text = yeni;
     hedef.items.push({
