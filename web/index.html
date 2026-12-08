@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+
+  <title>TransRead — PDF çevirici: PDF'i tarayıcıda Türkçeye çevir</title>
+  <meta name="description" content="PDF çevirici: belgeyi tarayıcıda açın, metni paragraf paragraf Türkçeye çevirin, çeviriyi orijinal metnin üzerinde okuyun. 28 dil, kurulum yok." />
+  <meta name="keywords" content="pdf çeviri, pdf translate, pdf çevirici, belge çeviri, tarayıcıda pdf çeviri, ücretsiz pdf çeviri, ingilizce pdf türkçeye çevir" />
+  <meta name="author" content="TransRead" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+
+  <link rel="canonical" href="https://transread-pdf.vercel.app/" />
+
+  <!--
+    Google Search Console dogrulamasi: Search Console "HTML etiketi" yontemini
+    sectiginde verdigi satiri buradaki yorumun icine yapistirin ve yeniden
+    deploy edin. Etiket <head> icinde, ilk 1 KB'da olmali.
+    <meta name="google-site-verification" content="BURAYA_KOD" />
+  -->
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TransRead" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta property="og:title" content="TransRead — PDF çevirici" />
+  <meta property="og:description" content="PDF çevirici: PDF'i açın, Türkçeye çevirin, çeviriyi sayfanın üzerinde okuyun. 28 dil, kurulum yok, dosya cihazınızdan çıkmaz." />
+  <meta property="og:url" content="https://transread-pdf.vercel.app/" />
+  <meta property="og:image" content="https://transread-pdf.vercel.app/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="TransRead arayüzü: solda çeviri ayarları, ortada çevrilmiş PDF sayfası." />
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TransRead — PDF çevirici" />
+  <meta name="twitter:description" content="PDF çevirici: PDF'i açın, Türkçeye çevirin, çeviriyi sayfanın üzerinde okuyun. 28 dil, kurulum yok." />
+  <meta name="twitter:image" content="https://transread-pdf.vercel.app/og-image.png" />
+
+  <meta name="theme-color" content="#0e0f10" />
+  <link rel="icon" href="assets/icons/logo.png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <link rel="stylesheet" href="app.css" />
+
+  <!-- Yapısal veri: uygulama + SSS. Google ve LLM tarayıcıları bu bloğu okur. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://transread-pdf.vercel.app/#website",
+        "url": "https://transread-pdf.vercel.app/",
+        "name": "TransRead",
+        "inLanguage": "tr",
+        "description": "PDF belgelerini tarayıcıda çeviren, çeviriyi sayfanın üzerine yerleştiren web uygulaması."
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://transread-pdf.vercel.app/#app",
+        "name": "TransRead",
+        "applicationCategory": "ProductivityApplication",
+        "applicationSubCategory": "PDF translation",
+        "operatingSystem": "Web",
+        "browserRequirements": "Modern tarayıcı (ES modülleri ve IndexedDB desteği)",
+        "url": "https://transread-pdf.vercel.app/",
+        "description": "PDF'i tarayıcıda açar, metni paragraf paragraf çevirir ve çeviriyi orijinal metnin üzerine yerleştirir. Dosya cihazdan çıkmaz; yalnızca çevrilecek metin seçilen çeviri servisine gönderilir.",
+        "inLanguage": ["tr", "en"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TRY" },
+        "featureList": [
+          "PDF'i tarayıcıda açma ve sürekli kaydırma ile okuma",
+          "Paragraf bazlı çeviri ve sayfa üzerine yerleştirme",
+          "İki dilli yan panel görünümü",
+          "Belge içinde arama ve eşleşme vurgulama",
+          "28 dil desteği",
+          "Çeviri önbelleği (tarayıcıda, IndexedDB)",
+          "Metin ve iki dilli HTML olarak dışa aktarma"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://transread-pdf.vercel.app/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "PDF dosyam sunucuya yükleniyor mu?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Hayır. PDF dosyası tarayıcıda açılır ve sayfalar cihazınızda işlenir. Yalnızca çevrilecek metin parçaları, seçtiğiniz çeviri servisine gönderilir."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Hangi diller destekleniyor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce, Rusça, Ukraynaca, Arapça, Farsça, İbranice, Yunanca, Hintçe, Japonca, Korece, Basitleştirilmiş ve Geleneksel Çince, Felemenkçe, Lehçe, İsveççe, Çekçe, Romence, Macarca, Endonezce, Vietnamca ve Tayca olmak üzere 28 dil."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Taranmış (görüntü) PDF'ler çevrilir mi?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Hayır. Uygulama belgedeki metin katmanını okur. Taranmış belgelerde metin katmanı yoksa çevrilecek içerik bulunamaz; önce OCR uygulanmış bir PDF gerekir."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Çeviri için API anahtarı gerekiyor mu?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Varsayılan modda hayır. Otomatik mod ücretsiz Google uç noktasını dener, yanıt vermezse MyMemory'ye geçer. Kendi LibreTranslate veya özel API sunucunuzu da bağlayabilirsiniz."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Çeviriler nerede saklanıyor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Çeviriler yalnızca tarayıcınızın IndexedDB deposunda önbelleklenir; hesap açmanız veya sunucuya kayıt olmanız gerekmez. Ayarlardan önbelleği tek tuşla temizleyebilirsiniz."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#welcome">İçeriğe geç</a>
+
+  <div class="app" id="app">
+    <!-- Üst çubuk -->
+    <header class="topbar" id="topbar">
+      <button class="icon-btn topbar__drawer-btn" id="btnSidebar" type="button" title="Ayarları göster" aria-label="Çeviri ayarlarını göster" aria-expanded="false">
+        <span data-icon="panel-left"></span>
+      </button>
+      <div class="brand">
+        <img class="brand__logo" id="brandLogo" src="assets/icons/logo.png" alt="TransRead logosu" width="26" height="26" />
+        <span class="brand__name">TransRead</span>
+      </div>
+
+      <div class="topbar__group">
+        <button class="btn btn--surface" id="btnOpen" type="button">
+          <span class="btn__icon" data-icon="folder"></span>
+          <span>Dosya aç</span>
+        </button>
+        <div class="menu" id="recentMenu">
+          <button class="btn btn--ghost" id="btnRecent" type="button" aria-haspopup="listbox" aria-expanded="false">
+            <span>Son dosyalar</span>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+          <div class="menu__panel" id="recentPanel" role="listbox" hidden></div>
+        </div>
+      </div>
+
+      <div class="topbar__spacer"></div>
+
+      <nav class="topbar__group topbar__group--icons" aria-label="Araçlar">
+        <button class="icon-btn" id="btnSearch" type="button" title="Belgede ara (Ctrl+F)" aria-label="Belgede ara">
+          <span data-icon="search"></span>
+        </button>
+        <button class="icon-btn" id="btnPalette" type="button" title="Komut paleti (Ctrl+K)" aria-label="Komut paleti">
+          <span data-icon="command"></span>
+        </button>
+        <button class="icon-btn topbar__drawer-btn" id="btnPanel" type="button" title="Çeviri panelini göster" aria-label="Çeviri panelini göster" aria-expanded="false">
+          <span data-icon="panel-right"></span>
+        </button>
+        <button class="icon-btn" id="btnFocus" type="button" title="Odak modu (F9)" aria-label="Odak modu">
+          <span data-icon="eye"></span>
+        </button>
+        <button class="icon-btn" id="btnSettings" type="button" title="Ayarlar" aria-label="Ayarlar">
+          <span data-icon="settings"></span>
+        </button>
+        <button class="icon-btn" id="btnTheme" type="button" title="Tema (Ctrl+Shift+L)" aria-label="Tema değiştir">
+          <span data-icon="theme"></span>
+        </button>
+        <button class="icon-btn lang-btn" id="btnLang" type="button" title="Switch to English" aria-label="Switch to English">
+          <span id="langLabel">EN</span>
+        </button>
+      </nav>
+    </header>
+
+    <div class="body" id="body">
+      <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+      <!-- Sol panel -->
+      <aside class="sidebar" id="sidebar" aria-label="Çeviri ayarları">
+        <div class="sidebar__scroll">
+          <section class="section">
+            <h2 class="section__title">Dil ve çeviri</h2>
+
+            <label class="field">
+              <span class="field__label">Kaynak</span>
+              <select class="select" id="selSource"></select>
+            </label>
+
+            <div class="swap-row">
+              <button class="btn btn--ghost btn--swap" id="btnSwap" type="button" title="Dilleri değiştir">
+                <span data-icon="swap"></span>
+              </button>
+            </div>
+
+            <label class="field">
+              <span class="field__label">Hedef</span>
+              <select class="select" id="selTarget"></select>
+            </label>
+
+            <label class="switch">
+              <input type="checkbox" id="chkAuto" />
+              <span class="switch__track"><span class="switch__thumb"></span></span>
+              <span class="switch__label">Sayfa değişince çevir</span>
+            </label>
+
+            <button class="btn btn--primary btn--block" id="btnTranslate" type="button">
+              <span class="btn__icon" data-icon="play"></span>
+              <span id="btnTranslateLabel">Çevir</span>
+            </button>
+            <button class="btn btn--surface btn--block" id="btnTranslateAll" type="button"
+                    title="Belgedeki tüm sayfaları baştan sona, sayfa sırasına göre çevir (Ctrl+Shift+T)">
+              <span class="btn__icon" data-icon="layers"></span>
+              <span id="btnTranslateAllLabel">Tümünü çevir</span>
+            </button>
+            <button class="btn btn--surface btn--block" id="btnCancel" type="button" hidden>
+              <span class="btn__icon" data-icon="stop"></span>
+              <span>İptal</span>
+            </button>
+
+            <div class="progress" id="progress" hidden>
+              <div class="progress__bar" id="progressBar"></div>
+            </div>
+            <p class="hint" id="progressLabel"></p>
+          </section>
+
+          <section class="section">
+            <h2 class="section__title">Sayfa</h2>
+            <div class="pager">
+              <button class="icon-btn icon-btn--bordered" id="btnPrev" type="button" title="Önceki sayfa" aria-label="Önceki sayfa">
+                <span data-icon="prev"></span>
+              </button>
+              <div class="pager__label" id="pageLabel">— / —</div>
+              <button class="icon-btn icon-btn--bordered" id="btnNext" type="button" title="Sonraki sayfa" aria-label="Sonraki sayfa">
+                <span data-icon="next"></span>
+              </button>
+            </div>
+            <div class="goto">
+              <input class="input" id="inpGoto" type="text" inputmode="numeric" placeholder="Sayfa no…" aria-label="Sayfa numarası" />
+              <button class="btn btn--surface" id="btnGoto" type="button">Git</button>
+            </div>
+          </section>
+
+          <section class="section">
+            <h2 class="section__title">Görünüm</h2>
+            <div class="segmented" id="viewModes" role="radiogroup" aria-label="Görünüm modu">
+              <button class="segmented__item" data-mode="overlay" type="button" role="radio">Üzerine</button>
+              <button class="segmented__item" data-mode="side" type="button" role="radio">Yan panel</button>
+              <button class="segmented__item" data-mode="original" type="button" role="radio">Orijinal</button>
+            </div>
+
+            <div class="zoom">
+              <div class="zoom__head">
+                <span class="field__label">Yakınlaştırma</span>
+                <span class="zoom__value" id="zoomValue">%100</span>
+              </div>
+              <input class="range" id="zoomRange" type="range" min="50" max="300" step="5" value="100" aria-label="Yakınlaştırma" />
+              <div class="chips">
+                <button class="chip" data-zoom="0.75" type="button">%75</button>
+                <button class="chip" data-zoom="1" type="button">%100</button>
+                <button class="chip" data-zoom="1.5" type="button">%150</button>
+                <button class="chip" data-zoom="2" type="button">%200</button>
+                <button class="chip" data-zoom="fit" type="button">Sığdır</button>
+              </div>
+            </div>
+
+            <label class="field">
+              <span class="field__label">Ekran metni fontu</span>
+              <select class="select" id="selFont"></select>
+            </label>
+          </section>
+
+          <section class="section">
+            <h2 class="section__title">Dışa aktar</h2>
+            <button class="btn btn--surface btn--block" id="btnExportTxt" type="button">
+              <span class="btn__icon" data-icon="save"></span>
+              <span>Metni indir (.txt)</span>
+            </button>
+            <button class="btn btn--surface btn--block" id="btnExportHtml" type="button">
+              <span class="btn__icon" data-icon="save"></span>
+              <span>İki dilli indir (.html)</span>
+            </button>
+            <button class="btn btn--surface btn--block" id="btnExportPdf" type="button">
+              <span class="btn__icon" data-icon="save"></span>
+              <span>PDF olarak kaydet</span>
+            </button>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Belge alanı -->
+      <main class="stage" id="stage" tabindex="-1">        <!--
+          Karşılama / açılış içeriği. Belge açılana kadar görünür.
+          Aynı zamanda sayfanın tarayıcılar ve LLM'ler için okunabilir
+          metin katmanıdır: uygulama JS ile kurulduğu için başka türlü
+          dizine eklenecek içerik kalmaz.
+        -->
+        <section class="welcome" id="welcome">
+          <div class="welcome__hero">
+            <img class="welcome__logo" src="assets/icons/logo.png" alt="" width="52" height="52" />
+            <h1 class="welcome__title">PDF çevirici — belgeleri tarayıcıda çevirin</h1>
+            <p class="welcome__lede">
+              TransRead bir PDF'i açar, metni paragraf paragraf çevirir ve çeviriyi orijinal metnin
+              tam üzerine yerleştirir. Sayfa düzeni, resimler ve tablolar yerinde kalır; siz belgeyi
+              kendi dilinizde okursunuz.
+            </p>
+            <div class="welcome__actions">
+              <button class="btn btn--primary btn--lg" id="btnPick" type="button">
+                <span class="btn__icon" data-icon="folder"></span>
+                <span>PDF seç</span>
+              </button>
+              <!--
+                Ilk ziyaretci cogu zaman elinde PDF olmadan gelir. Ornek belge
+                tek tikla acilip cevrilince urunun ne yaptigi hemen gorulur.
+              -->
+              <button class="btn btn--surface btn--lg" id="btnSample" type="button"
+                      title="Örnek bir belgeyi açıp hemen çevir">
+                <span class="btn__icon" data-icon="play"></span>
+                <span id="btnSampleLabel">Örnek belgeyle dene</span>
+              </button>
+            </div>
+            <p class="hint">veya dosyayı buraya bırakın · <kbd>Ctrl</kbd>+<kbd>O</kbd></p>
+            <p class="welcome__note">Kurulum yok · Dosya cihazınızdan çıkmaz · Ücretsiz</p>
+          </div>
+
+          <ul class="features">
+            <li class="feature">
+              <h2 class="feature__title">Sayfanın üzerine yerleşir</h2>
+              <p class="feature__text">Çeviri, orijinal metnin kutusuna oturur; punto kutuya göre küçülür. Okuma sırası ve sayfa düzeni bozulmaz.</p>
+            </li>
+            <li class="feature">
+              <h2 class="feature__title">İki dilli okuma</h2>
+              <p class="feature__text">Yan panel görünümünde özgün metin ile çeviri yan yana gelir; tek tıkla karşılaştırın.</p>
+            </li>
+            <li class="feature">
+              <h2 class="feature__title">Belgede arama</h2>
+              <p class="feature__text">Ctrl+F ile tüm belgede arayın; eşleşmeler sayfada işaretlenir, Enter ile gezinirsiniz.</p>
+            </li>
+          </ul>
+
+          <section class="faq" id="faq">
+            <h2 class="faq__title">Sık sorulan sorular</h2>
+
+            <details class="faq__item">
+              <summary>PDF dosyam sunucuya yükleniyor mu?</summary>
+              <p>Hayır. PDF tarayıcıda açılır ve sayfalar cihazınızda işlenir. Yalnızca çevrilecek metin parçaları, seçtiğiniz çeviri servisine gönderilir.</p>
+            </details>
+
+            <details class="faq__item">
+              <summary>Hangi diller destekleniyor?</summary>
+              <p>Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce, Rusça, Ukraynaca, Arapça, Farsça, İbranice, Yunanca, Hintçe, Japonca, Korece, Basitleştirilmiş ve Geleneksel Çince, Felemenkçe, Lehçe, İsveççe, Çekçe, Romence, Macarca, Endonezce, Vietnamca ve Tayca — toplam 28 dil.</p>
+            </details>
+
+            <details class="faq__item">
+              <summary>Taranmış (görüntü) PDF'ler çevrilir mi?</summary>
+              <p>Hayır. Uygulama belgedeki metin katmanını okur. Taranmış belgelerde metin katmanı yoksa çevrilecek içerik bulunamaz; önce OCR uygulanmış bir PDF gerekir.</p>
+            </details>
+
+            <details class="faq__item">
+              <summary>Çeviri için API anahtarı gerekiyor mu?</summary>
+              <p>Varsayılan modda hayır. Otomatik mod ücretsiz Google uç noktasını dener, yanıt vermezse MyMemory'ye geçer. Kendi LibreTranslate veya özel API sunucunuzu da bağlayabilirsiniz.</p>
+            </details>
+
+            <details class="faq__item">
+              <summary>Çeviriler nerede saklanıyor?</summary>
+              <p>Yalnızca tarayıcınızın IndexedDB deposunda önbelleklenir; hesap açmanız gerekmez. Ayarlardan tek tuşla temizleyebilirsiniz.</p>
+            </details>
+          </section>
+        </section>
+
+        <div class="pages" id="pages" aria-live="polite"></div>
+      </main>
+
+      <!-- Arama çubuğu: belge alanının üstünde sabit durur, akışı kaydırmaz. -->
+      <div class="searchbar" id="searchbar" hidden>
+        <span class="searchbar__icon" data-icon="search"></span>
+        <input class="searchbar__input" id="searchInput" type="text" placeholder="Belgede ara…" autocomplete="off" spellcheck="false" />
+        <span class="searchbar__count" id="searchCount"></span>
+        <button class="icon-btn icon-btn--sm" id="btnSearchPrev" type="button" title="Önceki eşleşme" aria-label="Önceki eşleşme"><span data-icon="prev"></span></button>
+        <button class="icon-btn icon-btn--sm" id="btnSearchNext" type="button" title="Sonraki eşleşme" aria-label="Sonraki eşleşme"><span data-icon="next"></span></button>
+        <button class="icon-btn icon-btn--sm" id="btnSearchClose" type="button" title="Kapat (Esc)" aria-label="Kapat"><span data-icon="close"></span></button>
+      </div>
+
+      <!-- Seçim: fare ile secilen kelime/cumle icin iki dilli kart -->
+      <div class="dragrect" id="dragRect" hidden></div>
+      <div class="selcard" id="selCard" hidden aria-live="polite">
+        <div class="selcard__head">
+          <span class="selcard__title" id="selCardTitle">Seçim</span>
+          <button class="icon-btn icon-btn--sm" id="btnSelCopy" type="button" title="Çeviriyi kopyala" aria-label="Çeviriyi kopyala"><span data-icon="copy"></span></button>
+          <button class="icon-btn icon-btn--sm" id="btnSelClose" type="button" title="Kapat (Esc)" aria-label="Kapat"><span data-icon="close"></span></button>
+        </div>
+        <div class="selcard__row">
+          <span class="selcard__tag" id="selCardSrcTag">EN</span>
+          <p class="selcard__text" id="selCardSrc"></p>
+        </div>
+        <div class="selcard__row">
+          <span class="selcard__tag selcard__tag--dst" id="selCardDstTag">TR</span>
+          <p class="selcard__text selcard__text--dst" id="selCardDst"></p>
+        </div>
+        <div class="selcard__foot">
+          <button class="btn btn--ghost btn--sm" id="btnSelBlock" type="button">Paragrafı aç</button>
+          <span class="selcard__hint" id="selCardHint">Esc kapat · sürükleyerek yeni seçim</span>
+        </div>
+      </div>
+
+      <!-- Sağ panel -->
+      <aside class="panel" id="panel" aria-label="Çeviri paneli">
+        <div class="panel__head">
+          <h2 class="panel__title">Çeviri paneli</h2>
+          <button class="icon-btn icon-btn--sm" id="btnClosePanel" type="button" title="Paneli kapat" aria-label="Paneli kapat"><span data-icon="close"></span></button>
+        </div>
+        <p class="hint" id="blockHint">Metni fareyle sürükleyerek seç</p>
+
+        <!--
+          Belge yokken panelin üç boş kutusu ("—") bitmemiş bir arayüz gibi
+          görünüyordu. Bunun yerine panelin ne işe yaradığını söyleyen tek
+          bir karşılama bloğu gösterilir; belge açılınca bloklar geri gelir.
+        -->
+        <div class="panel__empty" id="panelEmpty">
+          <span class="panel__empty-icon" data-icon="panel-right"></span>
+          <p class="panel__empty-title">Burada ne göreceksiniz?</p>
+          <p class="panel__empty-text">
+            Belgeyi açtığınızda seçtiğiniz metin ve çevirisi bu panelde yan yana gelir;
+            alttaki kutuda sayfanın tamamının çevirisi birikir.
+          </p>
+          <button class="btn btn--surface btn--block btn--sm" id="btnPanelSample" type="button">
+            <span class="btn__icon" data-icon="play"></span>
+            <span>Örnek belgeyle dene</span>
+          </button>
+        </div>
+
+        <div class="panel__block">
+          <div class="panel__row">
+            <span class="field__label">Özgün metin</span>
+            <button class="link" data-copy="blockOrig" type="button">Kopyala</button>
+          </div>
+          <div class="textbox" id="blockOrig" dir="auto"></div>
+        </div>
+
+        <div class="panel__block">
+          <div class="panel__row">
+            <span class="field__label">Çeviri</span>
+            <button class="link" data-copy="blockTrans" type="button">Kopyala</button>
+          </div>
+          <div class="textbox textbox--accent" id="blockTrans" dir="auto"></div>
+        </div>
+
+        <div class="panel__block panel__block--grow">
+          <div class="panel__row">
+            <span class="field__label">Tüm sayfanın çevirisi</span>
+            <button class="link" data-copy="fullText" type="button">Kopyala</button>
+          </div>
+          <div class="textbox textbox--grow" id="fullText" dir="auto"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Durum çubuğu -->
+    <footer class="statusbar" id="statusbar">
+      <div class="statusbar__left">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Hazır</span>
+        <span class="statusbar__sep"></span>
+        <span class="statusbar__file" id="statusFile"></span>
+        <!-- Belgeyi kapat: dosya adinin hemen yaninda, her genislikte
+             gorunur. Ust cubuga konunca 390 px'te tasiyordu. -->
+        <button class="statusbar__close" id="btnCloseDoc" type="button" title="Belgeyi kapat" aria-label="Belgeyi kapat" hidden>
+          <span data-icon="close"></span>
+        </button>
+      </div>
+      <div class="statusbar__right">
+        <button class="statusbar__btn" id="btnStatusZoom" type="button" title="Yakınlaştırmayı sıfırla">%100</button>
+        <span class="statusbar__sep"></span>
+        <span id="statusPage">— / —</span>
+        <span class="statusbar__sep"></span>
+        <span id="statusLang">Otomatik → Türkçe</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Dosya girişi -->
+  <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden />
+
+  <!-- Bildirimler -->
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Komut paleti -->
+  <div class="modal" id="paletteModal" hidden>
+    <div class="modal__backdrop" data-close="paletteModal"></div>
+    <div class="palette" role="dialog" aria-label="Komut paleti">
+      <div class="palette__search">
+        <span data-icon="search"></span>
+        <input id="paletteInput" type="text" placeholder="Komut ara…" autocomplete="off" spellcheck="false" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="palette__list" id="paletteList" role="listbox"></div>
+    </div>
+  </div>
+
+  <!-- Ayarlar -->
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal__backdrop" data-close="settingsModal"></div>
+    <div class="dialog" role="dialog" aria-label="Ayarlar">
+      <div class="dialog__head">
+        <h2>Ayarlar</h2>
+        <button class="icon-btn icon-btn--sm" data-close="settingsModal" type="button" aria-label="Kapat"><span data-icon="close"></span></button>
+      </div>
+      <div class="dialog__body">
+        <section class="section section--flat">
+          <h3 class="section__title">Çeviri servisi</h3>
+          <label class="field">
+            <span class="field__label">Sağlayıcı</span>
+            <select class="select" id="selProvider">
+              <option value="auto">Otomatik (Google → MyMemory)</option>
+              <option value="google">Google Translate (ücretsiz uç nokta)</option>
+              <option value="mymemory">MyMemory</option>
+              <option value="libre">LibreTranslate (kendi sunucunuz)</option>
+              <option value="custom">Özel API (kendi arka ucunuz)</option>
+            </select>
+          </label>
+          <p class="hint">Otomatik mod önce Google'ı dener, olmazsa MyMemory'ye düşer. Anahtar gerekmez.</p>
+
+          <label class="field" id="fieldEndpoint" hidden>
+            <span class="field__label">Uç nokta (URL)</span>
+            <input class="input" id="inpEndpoint" type="url" placeholder="https://ceviri.sunucunuz/api" />
+          </label>
+          <label class="field" id="fieldApiKey" hidden>
+            <span class="field__label">API anahtarı (isteğe bağlı)</span>
+            <input class="input" id="inpApiKey" type="password" placeholder="••••••••" />
+          </label>
+        </section>
+
+        <section class="section section--flat">
+          <h3 class="section__title">Görünüm</h3>
+          <label class="field">
+            <span class="field__label">Tema</span>
+            <select class="select" id="selTheme"></select>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="chkReducedMotion" />
+            <span class="switch__track"><span class="switch__thumb"></span></span>
+            <span class="switch__label">Hareketi azalt</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="chkAutoSide" />
+            <span class="switch__track"><span class="switch__thumb"></span></span>
+            <span class="switch__label">Çeviride yan paneli aç</span>
+          </label>
+        </section>
+
+        <section class="section section--flat">
+          <h3 class="section__title">Önbellek</h3>
+          <p class="hint" id="cacheInfo">—</p>
+          <button class="btn btn--surface" id="btnClearCache" type="button">Çeviri önbelleğini temizle</button>
+        </section>
+
+        <section class="section section--flat">
+          <h3 class="section__title">Sıfırla</h3>
+          <button class="btn btn--surface" id="btnReset" type="button">Varsayılanlara dön</button>
+        </section>
+      </div>
+      <div class="dialog__foot">
+        <span class="hint">Değişiklikler otomatik kaydedilir</span>
+        <button class="btn btn--surface" data-close="settingsModal" type="button">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kısayollar -->
+  <div class="modal" id="shortcutsModal" hidden>
+    <div class="modal__backdrop" data-close="shortcutsModal"></div>
+    <div class="dialog dialog--shortcuts" role="dialog" aria-label="Klavye kısayolları">
+      <div class="dialog__head">
+        <h2>Klavye kısayolları</h2>
+        <button class="icon-btn icon-btn--sm" data-close="shortcutsModal" type="button" aria-label="Kapat"><span data-icon="close"></span></button>
+      </div>
+      <div class="dialog__body" id="shortcutsBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

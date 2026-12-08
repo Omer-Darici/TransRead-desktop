@@ -1,0 +1,39 @@
+# TransRead — robots.txt
+# Yayına almadan önce SITE_URL değerini gerçek alan adınızla değiştirin.
+
+User-agent: *
+Allow: /
+
+# Arama motorları
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# Yapay zekâ tarayıcıları (GEO): sayfanın özetlenmesine izin verilir.
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://transread-pdf.vercel.app/sitemap.xml

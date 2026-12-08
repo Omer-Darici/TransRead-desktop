@@ -1,0 +1,59 @@
+# TransRead
+
+> PDF belgelerini tarayıcıda açan, metni paragraf paragraf çeviren ve
+> çeviriyi orijinal metnin tam üzerine yerleştiren ücretsiz web uygulaması.
+> Kurulum gerektirmez; PDF dosyası cihazdan çıkmaz, yalnızca çevrilecek
+> metin parçaları seçilen çeviri servisine gönderilir.
+
+## Ne yapar
+
+- PDF'i tarayıcıda açar, sürekli kaydırma ile okur.
+- Sayfadaki metni paragraf bloklarına ayırır ve her bloğu ayrı çevirir.
+- Çeviriyi, orijinal metnin kapladığı alana yerleştirir; sayfa düzeni,
+  resimler ve tablolar yerinde kalır.
+- İki dilli okuma için yan panel sunar (özgün metin + çeviri).
+- Belge içinde arama yapar (Ctrl+F) ve eşleşmeleri sayfada işaretler.
+- Çeviriyi .txt veya iki dilli .html olarak dışa aktarır.
+
+## Desteklenen diller
+
+28 dil: Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca,
+Portekizce, Rusça, Ukraynaca, Arapça, Farsça, İbranice, Yunanca, Hintçe,
+Japonca, Korece, Basitleştirilmiş ve Geleneksel Çince, Felemenkçe, Lehçe,
+İsveççe, Çekçe, Romence, Macarca, Endonezce, Vietnamca, Tayca. Kaynak dil
+"Otomatik" seçilebilir.
+
+## Çeviri servisleri
+
+- **Otomatik** (varsayılan): önce Google'ın ücretsiz uç noktası denenir,
+  yanıt vermezse MyMemory'ye geçilir. API anahtarı gerekmez.
+- **Google Translate** — ücretsiz uç nokta, anahtarsız.
+- **MyMemory** — ücretsiz, otomatik kaynak dil algılamayı desteklemez.
+- **LibreTranslate** — kendi sunucunuzu bağlayın (uç nokta + isteğe bağlı anahtar).
+- **Özel API** — `POST {texts, source, target}` bekleyen kendi arka ucunuz.
+
+## Sınırlar
+
+- Taranmış (görüntü) PDF'ler çevrilmez; metin katmanı gerekir.
+- Çeviri kalitesi seçilen servise bağlıdır.
+- Çok büyük belgelerde ilk çeviri, servis hız sınırına takılabilir;
+  sonuçlar tarayıcıda önbelleğe alınır, ikinci okuma anındadır.
+
+## Gizlilik
+
+PDF dosyası hiçbir sunucuya yüklenmez; PDF.js ile tarayıcıda işlenir.
+Çeviri önbelleği yalnızca tarayıcının IndexedDB deposunda tutulur ve
+ayarlardan tek tuşla silinebilir. Hesap, çerez veya izleme yoktur.
+
+## Teknik
+
+- Tek sayfa uygulama; derleme adımı yok, statik dosyalarla çalışır.
+- PDF.js 4.10 (CMap ve standart fontlar paket içinde).
+- Çeviri istekleri tarayıcıdan doğrudan yapılır (CORS açık uç noktalar).
+- Erişilebilirlik: klavye kısayolları, odak halkaları, `aria` etiketleri,
+  `prefers-reduced-motion` desteği.
+
+## Bağlantılar
+
+- Uygulama: https://transread-pdf.vercel.app/
+- Kaynak (masaüstü sürümü ile birlikte): depo kökü

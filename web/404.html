@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sayfa bulunamadı — TransRead</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="assets/icons/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0e0f10" />
+  <style>
+    /* Statik sunucular bu dosyayi /404.html olarak verir; bu yuzden stil
+       disa bagimli degil: uygulamanin CSS'i yuklenmese de sayfa duzgun. */
+    :root {
+      color-scheme: dark;
+      --bg: #0e0f10;
+      --panel: #151515;
+      --surface: #1c1f22;
+      --border: #34393e;
+      --text: #e4e7ea;
+      --muted: #aeb3b8;
+      --accent: #2f62a8;
+      --accent-text: #8ab4f8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      display: grid; place-items: center;
+      background: radial-gradient(900px 500px at 50% -10%, #1b2430 0%, var(--bg) 60%);
+      color: var(--text);
+      font: 15px/1.6 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      padding: 24px;
+    }
+    main { max-width: 460px; text-align: center; }
+    img { width: 56px; height: 56px; }
+    h1 { font-size: 22px; margin: 18px 0 6px; letter-spacing: -.01em; }
+    p { color: var(--muted); margin: 0 0 22px; }
+    code {
+      font-family: "Cascadia Mono", ui-monospace, Consolas, monospace;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; padding: 1px 6px; color: var(--accent-text);
+    }
+    a.btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px; border-radius: 8px;
+      background: var(--accent); color: #fff; text-decoration: none;
+      font-weight: 600; font-size: 13.5px;
+      border: 1px solid transparent;
+    }
+    a.btn:hover { background: #3d70ba; }
+    footer { margin-top: 26px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="assets/icons/logo.png" alt="" width="56" height="56" />
+    <h1>Bu sayfa yok</h1>
+    <p>
+      Aradığınız adres bulunamadı. TransRead tek sayfalık bir uygulamadır;
+      her şey ana sayfada çalışır.
+    </p>
+    <a class="btn" href="/">Ana sayfaya dön</a>
+    <footer>404 · <code>transread</code></footer>
+  </main>
+</body>
+</html>
